@@ -1,0 +1,32 @@
+{
+ "id": "mpchead",
+ "name": "MPC-Head",
+ "short_name": "MPC-Head",
+ "description": "Proyectos de la MPC Sample (Akai y Melodee): abrir (archivo o USB-C con Melodee), editar pads y secuencias, exportar a WAV/MP3, MIDI y Ableton Live 12",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#1b1712",
+ "theme_color": "#1b1712",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
