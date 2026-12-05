@@ -1,7 +1,7 @@
 # MPC-Head — Hoja de proyecto
 
 Familia de apps de **Sampled Head**. **Versión actual:** 26.12.33 (05-12-2026, versión común de todas las apps) ·
-**Web:** https://sampledhead-dot.github.io/mpc-head/ (cuando el repo sea público con GitHub Pages) · **Repo:** sampledhead-dot/mpc-head ·
+**Web:** https://sampledhead-dot.github.io/mpc-head/ · **Repo:** sampledhead-dot/mpc-head ·
 **Windows / Mac / Android:** en SH-apps (app suelta «MPC-Head», id `mpchead`, y dentro de la plataforma SampledHead y de la app única de Android).
 
 ## Descripción
@@ -89,8 +89,7 @@ Fuentes: código de **ellic-core** (Melodee, licencia **MIT**: `src/melodee/shel
 - **Envolvente**: ATTACK y RELEASE de la MPC (0–1) se pasan a la escala de la app (127 = 3 s) de forma aproximada; DECAY y SUSTAIN
   se guardan (`pad.mpcEnv`) pero no suenan.
 - Filtro, capas (se usa la primera), Pad FX, efectos, Warp, Pad Link, chop guardado en el WAV y probabilidad de las notas: no se usan.
-- **Repo privado** (esta sesión solo puede crear repos privados): para la web y para que el CI de SH-apps lo compile hay que
-  hacerlo público (Settings › General › Danger Zone › Change visibility) y activar GitHub Pages (rama `main`, raíz).
+- Publicado el 05-12-2026: repo público con GitHub Pages; MPC-Head suelta (Windows, Mac, Android) y dentro de la plataforma SampledHead (Windows/Mac) y de la app única de Android, en la release `apps-v26.12.33` de SH-apps; lista de actualizaciones `mpc-head.json` al día.
 
 ## Historial de versiones
 - **26.12.33** (05-12-2026) — **Primera versión.** Misma base que SP Live Head (archivos comunes + `js/machine.js`); abrir .xpj
