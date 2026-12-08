@@ -7,6 +7,9 @@
  */
 window.SPL_MACHINE = {
   id: 'mpc', name: 'MPC Sample', app: 'MPC-Head', slug: 'mpc-head', key: 'mpchead', db: 'mpchead', ext: 'mpchead', me: 'mpchead',
+  banks: 'ABCDEFGH',        // la MPC Sample: 8 bancos de pads A–H (128 pads, un solo kit) y 8 de secuencias A–H (128)
+  formats: ['mpc', 'sp'],   // abre proyectos de la MPC y de la SP-404MK2 (en este orden)
+  tsGlobal: true,           // un compás para todas las secuencias del proyecto (guía de Akai)
   padOrder: 'bottom',       // pad 1 abajo a la izquierda; nota del pad = 36 + pad (padNoteMap por defecto de la MPC)
   muteMax: 16,              // grupos de silencio de la MPC (whichMuteGroup 0–16)
   tempo: 'pattern',         // cada secuencia tiene su tempo (o el del proyecto con Master Tempo)
@@ -14,7 +17,7 @@ window.SPL_MACHINE = {
   pitchRange: 24,
   gateLabel: 'NOTE ON',     // la MPC llama Note On a lo que la SP llama GATE
   feat: { bus: false, pingpong: false, hold: false, vinyl: false, chromatic: true, usb: false, midi: true },
-  deviceLabel: 'MPC Sample por USB-C (Melodee)', deviceHint: 'Abrir proyectos de la tarjeta de la MPC con Melodee en marcha',
+  deviceLabel: 'MPC Sample (tarjeta o Melodee)', deviceHint: 'SD Card Access (firmware de Akai) o USB-C con Melodee',
   folderLabel: 'Abrir carpeta del proyecto…',
   midiName: /MPC/i,
   midiNote: 'La MPC Sample manda por MIDI los pads del banco B (notas 52–67, canal 1): en la app tocan los pads del banco B (nota 36 + pad, como la MPC).',

@@ -25,7 +25,7 @@
       <button id="btn-lib" class="opt">Mis proyectos</button>
       <button id="btn-save" disabled title="Guardar en la app (Ctrl/Cmd+S)">Guardar</button>
       <span class="sep"></span>
-      <button id="btn-usb" title="La MPC Sample por USB-C con Melodee en marcha: abrir sus proyectos">🔌 MPC</button>
+      <button id="btn-usb" title="La MPC Sample: su tarjeta en SD Card Access (firmware de Akai) o por USB-C con Melodee">🔌 MPC</button>
       <button id="btn-midi" class="opt" title="Tocar y grabar con los pads de la MPC por MIDI">🎹 MIDI</button>
       <span class="sep"></span>
       <button id="btn-wav" class="opt" disabled>Exportar audio…</button>
@@ -44,13 +44,13 @@
   <section id="welcome" class="welcome">
     <div class="drop">
       <h1>Abre un proyecto de la MPC Sample</h1>
-      <p>El proyecto de la MPC (<code>.xpj</code> con su carpeta <code>…_[ProjectData]</code>), su <b>.zip</b>, la carpeta que los contiene, o directamente desde la MPC conectada por <b>USB-C</b> con <b>Melodee</b>.
+      <p>El proyecto de la MPC (<code>.xpj</code> con su carpeta <code>…_[ProjectData]</code>), su <b>.zip</b>, la carpeta que los contiene, o directamente desde la MPC: su tarjeta en <b>SD Card Access</b> (firmware de Akai) o por <b>USB-C</b> con <b>Melodee</b>. También abre proyectos de la <b>SP-404MK2</b> y los convierte.
       También abre proyectos guardados con la app (<code>.mpchead</code>) y los zip de Ableton Live que genera.<br>
-      Edita pads y secuencias (inicio/fin, ONE SHOT · NOTE ON · LOOP, REVERSE, nivel, tono, envolvente…), tempo, cuantización y swing; guarda en la app, exporta a WAV/MP3, MIDI o <b>Ableton Live 12</b>.</p>
+      Edita pads y secuencias (inicio/fin, ONE SHOT · NOTE ON · LOOP, REVERSE, nivel, tono, envolvente…), tempo, cuantización y swing; guarda en la app, exporta a WAV/MP3, MIDI, <b>Ableton Live 12</b> o como proyecto de la <b>MPC Sample</b> o de la <b>SP-404MK2</b>.</p>
       <div class="welcome-btns">
         <button id="btn-open2" class="primary big">Abrir proyecto (.zip)</button>
         <button id="btn-folder2" class="big">Abrir carpeta</button>
-        <button id="btn-usb2" class="big">🔌 Conectar la MPC (Melodee)</button>
+        <button id="btn-usb2" class="big">🔌 Abrir de la MPC</button>
         <button id="btn-new2" class="big">Proyecto nuevo</button>
         <button id="btn-lib2" class="big">Mis proyectos</button>
       </div>
@@ -141,7 +141,9 @@
 <script src="js/template.js"></script>
 <script src="js/model.js"></script>
 <script src="js/als.js"></script>
+<script src="js/sp404.js"></script>
 <script src="js/mpc.js"></script>
+<script src="js/spfile.js"></script>
 <script src="js/live.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/mpc-device.js"></script>

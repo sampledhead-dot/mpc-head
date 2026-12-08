@@ -159,10 +159,45 @@ with sync_playwright() as pw:
     pg5.click(".mpc-row.mldp"); pg5.wait_for_timeout(300)
     check("Melodee (.mldp)" in pg5.evaluate("document.getElementById('toasts').textContent"), "un .mldp dice que aún no se lee")
 
+    print("== firmware de Akai: la tarjeta en SD Card Access (programa de escritorio simulado) ==")
+    import shutil
+    card = "/tmp/mpc_card"; shutil.rmtree(card, ignore_errors=True); os.makedirs(card + "/MPC-Sample/Projects")
+    shutil.copytree(OUT + "/demo", card + "/MPC-Sample/Projects", dirs_exist_ok=True)
+    pg7 = ctx.new_page(); pg7.on("pageerror", lambda e: errs.append(str(e))); pg7.on("dialog", lambda d: d.accept())
+    pg7.expose_function("__cardList", lambda rel: [{"name": n, "dir": os.path.isdir(os.path.join(card, rel, n))} for n in sorted(os.listdir(os.path.join(card, rel)))])
+    pg7.expose_function("__cardRead", lambda rel: base64.b64encode(open(os.path.join(card, rel), "rb").read()).decode())
+    def _w(rel, b64):
+        p = os.path.join(card, rel)
+        if os.path.exists(p): raise Exception("Ya existe")
+        os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "wb").write(base64.b64decode(b64)); return True
+    pg7.expose_function("__cardWrite", _w)
+    pg7.expose_function("__cardExists", lambda rel: os.path.exists(os.path.join(card, rel)))
+    pg7.add_init_script("""window.shDesktop = { platform: 'mac', mpcCard: {
+        find: async () => [{ root: '/Volumes/MPC', name: 'MPC', free: 1e9 }],
+        list: (r, rel) => window.__cardList(rel || ''),
+        read: async (r, rel) => Uint8Array.from(atob(await window.__cardRead(rel)), c => c.charCodeAt(0)),
+        write: (r, rel, b) => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return window.__cardWrite(rel, btoa(s)); },
+        exists: (r, rel) => window.__cardExists(rel) } };""")
+    pg7.goto("file://" + ROOT)
+    pg7.click("#btn-usb2"); pg7.wait_for_selector(".mpc-row.xpj", timeout=10000)
+    check("SD Card Access" in pg7.evaluate("document.querySelector('.mpc-dev').textContent"), "la ventana encuentra la tarjeta en SD Card Access")
+    pg7.click(".mpc-row.xpj"); pg7.wait_for_function("SPL.state.P && SPL.state.pat", timeout=60000)
+    expect_demo(pg7.evaluate(SUMMARY), "tarjeta")
+    pg7.evaluate("SPL.dev.sendDialog(SPL.ui)"); pg7.wait_for_selector(".mpc-dev button.big", timeout=10000)
+    pg7.click(".mpc-dev button.big"); pg7.wait_for_function("/Enviado/.test(document.querySelector('.mpc-dev').textContent)", timeout=60000)
+    sent = sorted(os.listdir(card + "/MPC-Sample/Projects"))
+    check("demo 2.xpj" in sent and "demo 2_[ProjectData]" in sent and len(os.listdir(card + "/MPC-Sample/Projects/demo 2_[ProjectData]")) == 5,
+          "enviar a la tarjeta: proyecto nuevo «demo 2» (no sustituye «demo») con sus 5 muestras: %s" % sent)
+    pg8 = ctx.new_page(); pg8.on("pageerror", lambda e: errs.append(str(e))); pg8.on("dialog", lambda d: d.accept()); pg8.goto("file://" + ROOT)
+    pg8.set_input_files("#folder", card + "/MPC-Sample/Projects"); pg8.wait_for_function("SPL.state.P && SPL.state.pat", timeout=60000)
+    S8 = pg8.evaluate(SUMMARY)
+    check(sorted(S8["pads"]) == ["A01", "A02", "A05", "B03", "C01"] and [len(sum(q["clips"].values(), [])) for q in S8["pats"]] == [8, 3], "el proyecto enviado se abre igual")
+
     print("== navegador sin conexión directa ==")
     pg6 = ctx.new_page(); pg6.on("pageerror", lambda e: errs.append(str(e))); pg6.goto("file://" + ROOT)
     pg6.click("#btn-usb2"); pg6.wait_for_timeout(300)
-    check("navegador" in pg6.evaluate("document.querySelector('.mpc-dev').textContent"), "en el navegador explica que hace falta el programa o la app de Android")
+    t6 = pg6.evaluate("document.querySelector('.mpc-dev').textContent")
+    check("navegador" in t6 and "SD Card Access" in t6 and "Abrir carpeta del proyecto" in t6, "sin conexión explica SD Card Access, Melodee y abrir la carpeta")
     check(not errs, "sin errores de página %s" % errs[:3])
     br.close()
 print("\nRESULTADO:", "TODO OK" if not fails else "%d FALLOS" % len(fails))
