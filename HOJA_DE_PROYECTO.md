@@ -1,6 +1,6 @@
 # MPC-Head — Hoja de proyecto
 
-Familia de apps de **Sampled Head**. **Versión actual:** 26.12.53 (15-12-2026, versión común de todas las apps) ·
+Familia de apps de **Sampled Head**. **Versión actual:** 26.12.55 (15-12-2026, versión común de todas las apps) ·
 **Web:** https://sampledhead-dot.github.io/mpc-head/ · **Repo:** sampledhead-dot/mpc-head ·
 **Windows / Mac / Android:** en SH-apps (app suelta «MPC-Head», id `mpchead`, y dentro de la plataforma SampledHead y de la app única de Android).
 
@@ -58,6 +58,7 @@ Fuentes: código de **ellic-core** (Melodee, licencia **MIT**: `src/melodee/shel
 Fuente: **ellic-core** (Kerem Kilic, MIT: `src/melodee/model/project_file.cpp`, `sampler.h`, `limits.h`, `project.h`, `pattern.h`,
 `shell/mpc_wav_slices.h`). Lector propio en `js/melodee.js` (común con SP Live Head). Comprobado con «Project 10» del usuario.
 - «MELODEE1» + secciones `[4 letras][u32 longitud][contenido]`, little-endian; texto = u8 longitud + bytes; se salta lo desconocido.
+- Pistas de plug-in (26.12.55): `TRAK` dice motor 0 y `PLGT` (u8 pista, u8 entrada) la hace PLUGIN; `PLUG`: u8 entrada, u16 + ruta, u32 + estado (CLAP: «MCLP» + el suyo), u32 id, texto nombre, u8 transporte, texto último preset.
 - `PROJ` nombre, tempo en décimas, swing, tono, escala · `TPQN` pulsos por negra (sin ella 96; la app usa 960).
 - `TRAK` pista t (16 pistas): motor (6 kit, 7 MIDI, 8 plugin, 9 keygroup, 10 audio), nombre, valores, mezcla, modulación, cadena
   de efectos y los pads A–D; `KITX` los pads E–H. Pad: muestra, inicio, fin (último fotograma, como el End de la MPC; 0 = el final),
@@ -189,6 +190,16 @@ un solo tempo por set (avisar si los patrones tienen otro).
 Pedir al usuario un .xpj guardado por su MPC con Song, notas de 16 Levels, un cambio de tempo y una muestra .aif.
 
 ## Historial de versiones
+- **26.12.55** (15-12-2026) — **BassHead de Melodee → Ableton Live con su plugin** (petición del usuario: «si convertimos un proyecto
+  de Melodee con el MPC Head, al pasarlo a Ableton ya lo tenemos con el plugin correcto y todos sus parámetros»). `melodee.js` lee
+  `PLGT` (pista de plug-in) y `PLUG` (ruta, estado «MCLP» + el del plug-in, nombre); las pistas de BassHead (`…/BassHead/BassHead.clap`)
+  pasan a `P.plugins` (`{t, name, plugin, state}`: el estado en texto, «basshead 1…») y sus notas a `pattern.plug[t]` (teclas tal
+  cual, 36–99 = A01–D16 de BassHead; un patrón que solo toca BassHead también se crea). En Live (`live.js`, `L.pluginDevice`): una
+  pista MIDI «BassHead · <nombre>» con un `PluginDevice` VST3 (Uid de JUCE con Smhd/Bshd: −1412567295, −1853687061, 1399679076,
+  1114859620; `ProcessorState` = el estado en hex; envoltorio LomId…SourceContext copiado del Simpler de la plantilla de Live 12;
+  lista de `Vst3Preset` como la de Ableton-Plugin-Fixer). Opción en «Exportar a Live 12»: sin marcar, la pista lleva solo las notas.
+  El proyecto de la app (.zip) guarda `plugins` y `plug`. En la app no se ven ni se editan; al volver de Live se pierden (aviso).
+  Prueba: `tests/basshead_live.py` (+ `make_mldp_basshead.py`), en las dos apps. **Sin probar en Ableton Live de verdad.**
 - **26.12.53** (15-12-2026) — **Cambiar el nombre de los proyectos de la MPC** (petición del usuario, con «Huu», su proyecto
   renombrado en Melodee 0.18): «✎» en la ventana de la MPC, para .xpj y .mldp, en la tarjeta y por Melodee; como lo hacen la MPC y
   Melodee (con sus carpetas). El programa de escritorio encuentra también tarjetas con solo la carpeta «Melodee». Melodee 0.18.0
