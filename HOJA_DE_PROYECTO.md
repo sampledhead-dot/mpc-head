@@ -1,6 +1,6 @@
 # MPC-Head — Hoja de proyecto
 
-Familia de apps de **Sampled Head**. **Versión actual:** 26.12.55 (15-12-2026, versión común de todas las apps) ·
+Familia de apps de **Sampled Head**. **Versión actual:** 26.12.56 (15-12-2026, versión común de todas las apps) ·
 **Web:** https://sampledhead-dot.github.io/mpc-head/ · **Repo:** sampledhead-dot/mpc-head ·
 **Windows / Mac / Android:** en SH-apps (app suelta «MPC-Head», id `mpchead`, y dentro de la plataforma SampledHead y de la app única de Android).
 
@@ -77,6 +77,16 @@ Fuente: **ellic-core** (Kerem Kilic, MIT: `src/melodee/model/project_file.cpp`, 
   el patrón p de todas las pistas es el patrón p de la app; tono por nota → pad cromático; golpe de corte → copia del pad con
   ese corte en un pad libre; pistas MIDI, keygroup, plugin y audio no se cargan (aviso); swing, efectos y escenas no se usan.
 
+- **Koala Sampler (.koala)** (26.12.56, lector común `js/koala.js`; comprobado con el proyecto del usuario, Koala 2.0.33 Android):
+  zip con `song.json` (nombre), `sequence.json` (`bpm`, `beatsPerBar`, `swing`, 32 `sequences[i].noteSequence.pattern`
+  = `{numBars, notes[]}`) y `sampler/sampler.json` (`pads[]`, `samples[]`) + `sampler/<sampleId>.wav`. Nota: `num` (pad 0–63),
+  `timeOffset` en **4096 pulsos por negra** (16 384 por compás de 4/4; medido con el proyecto del usuario: charles cada 2048),
+  `length` (mismas unidades), `vel` 0–127, `pitch` semitonos (→ pad cromático), `chance`, `subPad` (−1). Pad: `pad` "0"–"63"
+  (banco = ÷16, A–D; pad 1 = el primero de Koala), `start`/`end` (último fotograma), `vol` lineal (1 = 0 dB), `pan` 0–1,
+  `pitch`, `oneshot`/`looping`/`reverse`/`pingpong` como texto "true"/"false", `loopPoint`, `chokeGroup` (0 = ninguno),
+  `attack`/`release` en segundos, `color` "#RRGGBB". Secuencia i → patrón i (A01–B16), tempo único. Sin pasar: Stretch,
+  swing, probabilidad, sub-pads, automatización, efectos y EQ (avisos).
+
 ## Correspondencias en la app
 - **Cambiar el nombre de proyectos de la tarjeta** (26.12.53, petición del usuario): «✎» junto a cada proyecto en la ventana de
   la MPC. Como la MPC y Melodee 0.18 (`ProjectStore::rename` + `carry_loops`): .xpj = «X.xpj» y «X_[ProjectData]» (las muestras se
@@ -119,7 +129,7 @@ Fuente: **ellic-core** (Kerem Kilic, MIT: `src/melodee/model/project_file.cpp`, 
 6. Licencia GPL-3.0 (como SP Live Head). Lo sacado de ellic-core es MIT (se cita arriba).
 7. Entrega: zip numerado + standalone (`node tools/build-standalone.js`) + informe .txt automático + esta hoja.
 
-## Pruebas (`python3 tests/mpc_open.py`, `tests/melodee_open.py` (proyectos de prueba: `tests/make_mldp.py`); crea los proyectos con `tests/make_xpj.py`; conversiones: `../sp-live-head/tests/convert.py`)
+## Pruebas (`python3 tests/mpc_open.py`, `tests/melodee_open.py` (proyectos de prueba: `tests/make_mldp.py`), `../sp-live-head/tests/koala_open.py`; crea los proyectos con `tests/make_xpj.py`; conversiones: `../sp-live-head/tests/convert.py`)
 - `mpc_open.py`: zip, carpeta, .xpj suelto, gzip de dos miembros con Master Tempo, la MPC por USB-C (Melodee simulada: lista,
   baja el .xpj y sus 5 muestras, .mldp avisa), **la tarjeta en SD Card Access** (programa simulado: lista, abre, envía «demo 2» sin
   sustituir «demo» y se vuelve a abrir igual) y el navegador sin conexión directa; pads (bancos con nombre, End, NOTE ON, envolvente,
@@ -190,6 +200,9 @@ un solo tempo por set (avisar si los patrones tienen otro).
 Pedir al usuario un .xpj guardado por su MPC con Song, notas de 16 Levels, un cambio de tempo y una muestra .aif.
 
 ## Historial de versiones
+- **26.12.56** (15-12-2026) — **Abre proyectos de Koala Sampler (.koala)** (petición del usuario, con su «SAMPLED HEAD IS BACK-1»,
+  Koala 2.0.33 Android) **con sus bancos y sus secuencias**, para convertirlos a proyectos de la SP-404MK2 y de la MPC Sample
+  (o a Ableton): el .koala, un zip que lo contiene o la carpeta descomprimida. Lector común `js/koala.js`; prueba `tests/koala_open.py`.
 - **26.12.55** (15-12-2026) — **BassHead de Melodee → Ableton Live con su plugin** (petición del usuario: «si convertimos un proyecto
   de Melodee con el MPC Head, al pasarlo a Ableton ya lo tenemos con el plugin correcto y todos sus parámetros»). `melodee.js` lee
   `PLGT` (pista de plug-in) y `PLUG` (ruta, estado «MCLP» + el del plug-in, nombre); las pistas de BassHead (`…/BassHead/BassHead.clap`)
