@@ -1,6 +1,6 @@
 # MPC-Head — Hoja de proyecto
 
-Familia de apps de **Sampled Head**. **Versión actual:** 26.12.51 (15-12-2026, versión común de todas las apps) ·
+Familia de apps de **Sampled Head**. **Versión actual:** 26.12.52 (15-12-2026, versión común de todas las apps) ·
 **Web:** https://sampledhead-dot.github.io/mpc-head/ · **Repo:** sampledhead-dot/mpc-head ·
 **Windows / Mac / Android:** en SH-apps (app suelta «MPC-Head», id `mpchead`, y dentro de la plataforma SampledHead y de la app única de Android).
 
@@ -63,6 +63,10 @@ Fuente: **ellic-core** (Kerem Kilic, MIT: `src/melodee/model/project_file.cpp`, 
   de efectos y los pads A–D; `KITX` los pads E–H. Pad: muestra, inicio, fin (último fotograma, como el End de la MPC; 0 = el final),
   tono ±24, fino ±50 cents, nivel 0–127 (100 = 0 dB, la escala de la MPC), pan ±50, ONE SHOT / NOTE ON, reverse, grupo 0–16,
   envolvente 0–100 (tiempo = 1 ms · 10000^(v/100)). `PAD4`: loop, punto de loop o «Loop Lock», mono, filtro, warp.
+- **Colores de los pads** (comprobado con «Project 10_1» del usuario, 15-12-2026): `PCOL` = u8 pista, u8 nº, y por pad u8 pad +
+  u32 color 0x00RRGGBB (solo los pads con color propio; los demás, el color de la pista). `PKCL` igual: el color que traía el kit
+  (el que Melodee ofrece para volver). En el proyecto del usuario: 2AC2FF (azul, el del kit), FFC145 (amarillo, B05–B08) y 5FD97A
+  (verde, B09–B16). `TCOL`: color de cada pista (índice 0–16). La app los lee desde 26.12.52 (`pad.color`).
 - `SMPL`/`SMPX`: ruta de la muestra en la tarjeta (`/media/<tarjeta>/Melodee/Projects/<nombre> Samples/x.wav`) y nombre.
 - `EVNT` patrón p (128 por pista = A–H × 16) de la pista t: largo y notas (pulso, duración, tecla = 36 + pad, velocidad,
   probabilidad, banderas: 8 silenciada). `ELEN` notas largas; `PTCH` semitonos por nota (16 Levels Tune); `SLCE` corte + 1 (Chop;
@@ -73,6 +77,12 @@ Fuente: **ellic-core** (Kerem Kilic, MIT: `src/melodee/model/project_file.cpp`, 
   ese corte en un pad libre; pistas MIDI, keygroup, plugin y audio no se cargan (aviso); swing, efectos y escenas no se usan.
 
 ## Correspondencias en la app
+- **Colores de los pads** (26.12.52, petición del usuario): `pad.color` = 0xRRGGBB, de Melodee (`PCOL`) o del .xpj
+  (`program.programPads`: `Universal`/`universalPad`, `PadsFollowTrackColour`, `pads.valueN`; ellic-core `pad_colours_of`).
+  Se ve en los pads y se cambia en el editor del pad («COLOR»: selector, 8 muestras y «Sin color»); se guarda en `.mpchead`/`.splive`.
+  **Ableton**: cada cadena del Drum Rack toma el color de la paleta de Live (70 colores) más parecido, y su nota (`Annotation`)
+  guarda el exacto («Color #rrggbb») para volver a la app; una pista cuyos pads tienen todos el mismo color (y sus clips) toma ese
+  color; un pad cromático colorea su pista Sampler. No se escribe en el .xpj ni en la SP (la SP no tiene colores de pad).
 - **Bancos**: solo A–H (`MACHINE.banks`). Cada pista de batería ocupa tantos bancos como bancos A–H de la MPC use. Con
   una sola pista, los mismos nombres (A = A); con varias, seguidos y con nombre (`P.bankLabels`: «KIT · A», «Bajos · A»); hasta 8 (el resto, con aviso).
   Al abrir un proyecto de la SP, los bancos I–J pasan a bancos libres A–H (o se pierden, con aviso): `model.fitMachine`.
@@ -172,6 +182,10 @@ un solo tempo por set (avisar si los patrones tienen otro).
 Pedir al usuario un .xpj guardado por su MPC con Song, notas de 16 Levels, un cambio de tempo y una muestra .aif.
 
 ## Historial de versiones
+- **26.12.52** (15-12-2026) — **Colores de los pads** (petición del usuario, con «Project 10_1» y «_2»): se leen de Melodee y de
+  la MPC (.xpj), se ven y se cambian en la app, se guardan y **llegan a Ableton** (color de cada cadena del Drum Rack y de la pista),
+  y vuelven del zip de Live. **Arreglado**: en MPC-Head, un zip de Live hecho por la app volvía con los pads en otro sitio (A01 → A13:
+  se usaba la rejilla de la SP para las notas).
 - **26.12.51** (15-12-2026) — **Abre proyectos de Melodee (.mldp)** (petición del usuario, con su «Project 10»): zip, carpeta,
   la tarjeta en SD Card Access o Melodee por USB-C (sus muestras por su ruta en la tarjeta). Pads, regiones, niveles, tono, grupos,
   loop, patrones con su tempo y compás, varias pistas de kit, tono por nota (cromático) y cortes de Chop (pads nuevos). Lector común

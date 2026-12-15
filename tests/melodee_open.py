@@ -124,6 +124,59 @@ with sync_playwright() as pw:
     S9 = m6.evaluate(SUM)
     check(sorted(S9["pads"]) == sorted(p4) and S9["pats"]["A01"]["clips"] == cl, "abre el .mldp de la tarjeta con sus muestras (igual que el zip)")
 
+    print("== colores de los pads (Project 10_2 del usuario) ==")
+    import struct
+    shutil.rmtree("/tmp/mld_test/col", ignore_errors=True); os.makedirs("/tmp/mld_test/col")
+    with zipfile.ZipFile(REAL) as zr, zipfile.ZipFile("/tmp/mld_test/col/p10_2.zip", "w") as zw:
+        for n in zr.namelist():
+            if n.startswith("__MACOSX") or n.endswith(".mldp") or n.endswith("/"): continue
+            zw.writestr(n, zr.read(n))
+        zw.write("/tmp/mld/p10c.mldp", "Project 10_2.mldp")
+    c1 = page(ctx, MPC); C = openf(c1, "#file", "/tmp/mld_test/col/p10_2.zip")
+    cols = c1.evaluate("Object.fromEntries(SPL.state.P.pads.map(p => [p.id, SPL.model.colorHex(p.color)]))")
+    check(cols["A01"] == "#6f8cff" and cols["B01"] == "#f06fd8" and cols["B05"] == "#ffc145" and cols["B16"] == "#5fd97a" and len(cols) == 20,
+          "colores de Melodee: A lavanda, B01–B04 rosa, B05–B08 amarillo, B09–B16 verde")
+    check(c1.evaluate("document.querySelectorAll('#pad-grid .pad.colored').length") == 4, "los pads del banco A se ven con su color")
+    c1.click("#pad-grid .pad.colored"); c1.wait_for_selector(".ed-color .sw", timeout=5000)
+    c1.click(".ed-color .sw:nth-of-type(1)")
+    check(c1.evaluate("SPL.model.colorHex(SPL.state.P.padById[SPL.state.padId].color)") == "#ff3636", "el editor del pad cambia el color")
+    c1.click(".ed-color button.small")
+    check(c1.evaluate("SPL.state.P.padById[SPL.state.padId].color") is None, "«Sin color» lo quita")
+    c1.evaluate("(() => { const p = SPL.state.P.padById[SPL.state.padId]; p.color = 0x6F8CFF; })()")
+    raw = blob(c1, "SPL.live.exportZip(SPL.state.P, { buses: false })")
+    dd = tempfile.mkdtemp(); zipfile.ZipFile(io.BytesIO(raw)).extractall(dd)
+    als = glob.glob(dd + "/**/*.als", recursive=True)[0]
+    r = subprocess.run(["python3", "-I", VALID, als], capture_output=True, text=True)
+    check(r.returncode == 0 and "RESULTADO: OK" in r.stdout, "Live con colores: el .als pasa el validador")
+    x = gzip.decompress(open(als, "rb").read()).decode()
+    pal = c1.evaluate("SPL.live.PALETTE"); near = lambda h: c1.evaluate("SPL.live.liveColor(%d)" % int(h, 16))
+    trk = {re.search(r'<EffectiveName Value="([^"]*)"', t).group(1): t for t in re.findall(r'<MidiTrack Id="\d+"[\s\S]*?</MidiTrack>', x)}
+    brc = {}
+    for t in trk.values():
+        for bname, bc in re.findall(r'<DrumBranch Id="\d+">[\s\S]*?<EffectiveName Value="([A-H]\d\d)[^"]*"[\s\S]*?<Color Value="(\d+)"', t): brc[bname] = int(bc)
+    check(brc.get("A01") == near("6F8CFF") and brc.get("B01") == near("F06FD8") and brc.get("B05") == near("FFC145") and brc.get("B09") == near("5FD97A"),
+          "cadenas del Drum Rack con el color de Live más parecido: %s" % {k: brc.get(k) for k in ("A01", "B01", "B05", "B09")})
+    tA = re.search(r'<Color Value="(\d+)"', trk["Banco A"][trk["Banco A"].find("</Name>"):]).group(1)
+    check(int(tA) == near("6F8CFF"), "la pista «Banco A» (todos sus pads del mismo color) toma ese color: %s" % tA)
+    back = c1.evaluate("""async (b) => { const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); const P = await SPL.live.importZip(u.buffer, 'x.zip');
+       return Object.fromEntries(P.pads.map(p => [p.id, p.color])); }""", base64.b64encode(raw).decode())
+    check(back.get("A01") == 0x6F8CFF and back.get("B01") == 0xF06FD8 and back.get("B09") == 0x5FD97A, "el zip de Live vuelve a la app con los colores exactos (nota de la cadena): %s" % list(back.items())[:3])
+    sv = blob(c1, "SPL.model.saveZip(SPL.state.P)")
+    rt = c1.evaluate("""async (b) => { const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); const Q = await SPL.model.fromZip(await JSZip.loadAsync(u));
+       return SPL.model.colorHex(Q.padById.B05.color); }""", base64.b64encode(sv).decode())
+    check(rt == "#ffc145", "el color exacto se guarda en el proyecto de la app (.mpchead)")
+    # .xpj de la MPC con colores (program.programPads, como la MPC)
+    zr = zipfile.ZipFile("/tmp/mpc_test/demo.zip"); xn = [n for n in zr.namelist() if n.endswith(".xpj")][0]
+    head, js = gzip.decompress(zr.read(xn)).decode().split("\n", 5)[:5], gzip.decompress(zr.read(xn)).decode().split("\n", 5)[5]
+    doc = json.loads(js); doc["data"]["tracks"][0]["program"]["programPads"] = {"Universal": {"value0": False}, "PadsFollowTrackColour": {"value0": False},
+        "universalPad": 8947848, "pads": dict(("value%d" % n, 0xE553A0 if n == 0 else 0) for n in range(128))}
+    with zipfile.ZipFile("/tmp/mld_test/col/demo_col.zip", "w") as zw:
+        for n in zr.namelist():
+            zw.writestr(n, gzip.compress(("\n".join(head) + "\n" + json.dumps(doc)).encode()) if n == xn else zr.read(n))
+    c2 = page(ctx, MPC); openf(c2, "#file", "/tmp/mld_test/col/demo_col.zip")
+    check(c2.evaluate("SPL.model.colorHex(SPL.state.P.padById.A01.color) + ' ' + SPL.state.P.padById.A02.color") == "#e553a0 undefined",
+          "un .xpj con colores (programPads): A01 rosa, A02 sin color")
+
     check(not errs, "sin errores de página %s" % errs[:3])
     br.close()
 print("\nRESULTADO:", "TODO OK" if not fails else "%d FALLOS" % len(fails))
