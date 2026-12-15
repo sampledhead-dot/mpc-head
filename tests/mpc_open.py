@@ -128,6 +128,10 @@ with sync_playwright() as pw:
         for f in fs:
             rel = os.path.relpath(os.path.join(root, f), OUT + "/demo")
             files["MPC-Sample/Projects/" + rel] = base64.b64encode(open(os.path.join(root, f), "rb").read()).decode()
+    subprocess.run(["python3", os.path.join(HERE, "make_mldp.py")], check=True, capture_output=True)
+    for root, _, fs in os.walk("/tmp/mld_test/card"):
+        for f in fs:
+            files[os.path.relpath(os.path.join(root, f), "/tmp/mld_test/card")] = base64.b64encode(open(os.path.join(root, f), "rb").read()).decode()
     pg5 = ctx.new_page(); pg5.on("pageerror", lambda e: errs.append(str(e))); pg5.on("dialog", lambda d: d.accept())
     pg5.add_init_script("""window.__mf = null; window.__gets = [];
       document.addEventListener('DOMContentLoaded', () => {
@@ -137,7 +141,6 @@ with sync_playwright() as pw:
           status: async () => ({ version: '0.12.0', card: true }),
           list: async (p) => { const pre = p ? p + '/' : '', out = {}; Object.keys(F()).forEach(k => { if (k.indexOf(pre) !== 0) return; const rest = k.slice(pre.length), i = rest.indexOf('/');
               if (i < 0) out[rest] = { name: rest, dir: false }; else out[rest.slice(0, i)] = { name: rest.slice(0, i), dir: true }; });
-              if (p === 'Melodee/Projects') out['Mi beat.mldp'] = { name: 'Mi beat.mldp', dir: false };
               return Object.values(out); },
           get: async (p) => { window.__gets.push(p); const b = F()[p]; if (!b) throw new Error('no está ' + p); return Uint8Array.from(atob(b), c => c.charCodeAt(0)); }
         });
@@ -156,8 +159,11 @@ with sync_playwright() as pw:
     check(pg5.evaluate("!!SPL.state.P.fromDevice && SPL.state.P.fromDevice.file") == "demo.xpj", "el proyecto sabe que viene de la MPC")
     pg5.click("#btn-usb"); pg5.wait_for_selector(".mpc-dev .seg button", timeout=5000)
     pg5.click(".mpc-dev .seg button:nth-child(2)"); pg5.wait_for_selector(".mpc-row.mldp", timeout=5000)
-    pg5.click(".mpc-row.mldp"); pg5.wait_for_timeout(300)
-    check("Melodee (.mldp)" in pg5.evaluate("document.getElementById('toasts').textContent"), "un .mldp dice que aún no se lee")
+    pg5.click(".mpc-row.mldp"); pg5.wait_for_function("SPL.state.P && SPL.state.P.name === 'Prueba Melodee'", timeout=60000)
+    ml = pg5.evaluate("SPL.state.P.pads.length + ' pads · ' + SPL.state.P.patterns.length + ' patrones'")
+    g2 = pg5.evaluate("window.__gets.slice(6)")
+    check(ml == "7 pads · 2 patrones" and g2[0] == "Melodee/Projects/Prueba Melodee.mldp" and len(g2) == 5,
+          "un .mldp de Melodee se abre (bajó el .mldp y sus 4 muestras por su ruta en la tarjeta): %s · %s" % (ml, g2[:2]))
 
     print("== firmware de Akai: la tarjeta en SD Card Access (programa de escritorio simulado) ==")
     import shutil

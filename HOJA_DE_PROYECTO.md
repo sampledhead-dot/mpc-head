@@ -1,6 +1,6 @@
 # MPC-Head — Hoja de proyecto
 
-Familia de apps de **Sampled Head**. **Versión actual:** 26.12.34 (08-12-2026, versión común de todas las apps) ·
+Familia de apps de **Sampled Head**. **Versión actual:** 26.12.51 (15-12-2026, versión común de todas las apps) ·
 **Web:** https://sampledhead-dot.github.io/mpc-head/ · **Repo:** sampledhead-dot/mpc-head ·
 **Windows / Mac / Android:** en SH-apps (app suelta «MPC-Head», id `mpchead`, y dentro de la plataforma SampledHead y de la app única de Android).
 
@@ -54,6 +54,24 @@ Fuentes: código de **ellic-core** (Melodee, licencia **MIT**: `src/melodee/shel
   {beatsPerBar, beatLength}, trackClipMaps: [[{key: nombre de la pista, value: clip}]]}}`; notas = `clip.eventList.events[]` con
   `type` 3, `time` (960 por negra), `note.{note, velocity 0–1, length}`, `muted`. `data.masterTempoEnabled`, `masterTempo`, `currentSequence`.
 
+## Formato .mldp (Melodee) — desde 26.12.51
+Fuente: **ellic-core** (Kerem Kilic, MIT: `src/melodee/model/project_file.cpp`, `sampler.h`, `limits.h`, `project.h`, `pattern.h`,
+`shell/mpc_wav_slices.h`). Lector propio en `js/melodee.js` (común con SP Live Head). Comprobado con «Project 10» del usuario.
+- «MELODEE1» + secciones `[4 letras][u32 longitud][contenido]`, little-endian; texto = u8 longitud + bytes; se salta lo desconocido.
+- `PROJ` nombre, tempo en décimas, swing, tono, escala · `TPQN` pulsos por negra (sin ella 96; la app usa 960).
+- `TRAK` pista t (16 pistas): motor (6 kit, 7 MIDI, 8 plugin, 9 keygroup, 10 audio), nombre, valores, mezcla, modulación, cadena
+  de efectos y los pads A–D; `KITX` los pads E–H. Pad: muestra, inicio, fin (último fotograma, como el End de la MPC; 0 = el final),
+  tono ±24, fino ±50 cents, nivel 0–127 (100 = 0 dB, la escala de la MPC), pan ±50, ONE SHOT / NOTE ON, reverse, grupo 0–16,
+  envolvente 0–100 (tiempo = 1 ms · 10000^(v/100)). `PAD4`: loop, punto de loop o «Loop Lock», mono, filtro, warp.
+- `SMPL`/`SMPX`: ruta de la muestra en la tarjeta (`/media/<tarjeta>/Melodee/Projects/<nombre> Samples/x.wav`) y nombre.
+- `EVNT` patrón p (128 por pista = A–H × 16) de la pista t: largo y notas (pulso, duración, tecla = 36 + pad, velocidad,
+  probabilidad, banderas: 8 silenciada). `ELEN` notas largas; `PTCH` semitonos por nota (16 Levels Tune); `SLCE` corte + 1 (Chop;
+  los cortes están en el bloque «atem» del WAV, JSON «Slice n» con Start/End). `TIME` compás (índice de una tabla de 26) y «BPM
+  por patrón»; `TIM2` tempo de cada patrón; `PSIG` su compás (+1).
+- En la app: cada pista de kit ocupa sus bancos (con una sola, los mismos nombres; con varias, seguidos y con nombre «Kit · A»);
+  el patrón p de todas las pistas es el patrón p de la app; tono por nota → pad cromático; golpe de corte → copia del pad con
+  ese corte en un pad libre; pistas MIDI, keygroup, plugin y audio no se cargan (aviso); swing, efectos y escenas no se usan.
+
 ## Correspondencias en la app
 - **Bancos**: solo A–H (`MACHINE.banks`). Cada pista de batería ocupa tantos bancos como bancos A–H de la MPC use. Con
   una sola pista, los mismos nombres (A = A); con varias, seguidos y con nombre (`P.bankLabels`: «KIT · A», «Bajos · A»); hasta 8 (el resto, con aviso).
@@ -74,14 +92,16 @@ Fuentes: código de **ellic-core** (Melodee, licencia **MIT**: `src/melodee/shel
 1. **Misma base que SP Live Head** (decisión del usuario, 05-12-2026: app aparte con el mismo código): nada de copias que
    diverjan; lo común se edita en sp-live-head y se reparte con `tools/share.js`.
 2. **Referencia de la MPC Sample**: fichas de Chuleta Beat («MPC Sample» y «MPC Sample · Melodee»), la guía de Melodee
-   (keremimo/melodee-sample) y ellic-core para el formato.
+   (keremimo/melodee-sample) y ellic-core para el formato. También: MPC-Sample-Toolkit (tarikcampos, MIT; límites de afinación
+   comprobados en la máquina). MPC Sample Project Converter (Padbangers, CC BY-NC-ND) y MPC2Live (propietario) solo como fuente de
+   datos/ideas: **nunca copiar su código**.
 3. Sin funciones que la MPC no tenga (sin efectos).
 4. Base IndexedDB `mpchead` sin versión fija; claves de localStorage `mpchead.*`; sin `prompt()`.
 5. Versión común AA.MM.N (`SH-apps/scripts/version.py`: `js/core.js` y `sw.js`).
 6. Licencia GPL-3.0 (como SP Live Head). Lo sacado de ellic-core es MIT (se cita arriba).
 7. Entrega: zip numerado + standalone (`node tools/build-standalone.js`) + informe .txt automático + esta hoja.
 
-## Pruebas (`python3 tests/mpc_open.py`; crea los proyectos con `tests/make_xpj.py`; conversiones: `../sp-live-head/tests/convert.py`)
+## Pruebas (`python3 tests/mpc_open.py`, `tests/melodee_open.py` (proyectos de prueba: `tests/make_mldp.py`); crea los proyectos con `tests/make_xpj.py`; conversiones: `../sp-live-head/tests/convert.py`)
 - `mpc_open.py`: zip, carpeta, .xpj suelto, gzip de dos miembros con Master Tempo, la MPC por USB-C (Melodee simulada: lista,
   baja el .xpj y sus 5 muestras, .mldp avisa), **la tarjeta en SD Card Access** (programa simulado: lista, abre, envía «demo 2» sin
   sustituir «demo» y se vuelve a abrir igual) y el navegador sin conexión directa; pads (bancos con nombre, End, NOTE ON, envolvente,
@@ -93,8 +113,9 @@ Fuentes: código de **ellic-core** (Melodee, licencia **MIT**: `src/melodee/shel
 - La base común se prueba con las 24 pruebas de SP Live Head.
 
 ## Límites conocidos (26.12.34)
-- **Proyectos de Melodee (.mldp)**: aún no se abren (formato binario «MELODEE1» con secciones; el lector de ellic-core
-  `model/project_file.cpp`, MIT, se puede pasar a la app). Hace falta un proyecto de prueba del usuario.
+- **Proyectos de Melodee (.mldp)** (26.12.51): se abren con su carpeta «<nombre> Samples» (zip, carpeta o la tarjeta). Probado con
+  «Project 10» del usuario y con uno de prueba hecho a partir del formato; **no con pistas keygroup, cortes ni tono por nota reales**.
+  Solo se leen; guardar como .mldp, no. Pistas MIDI/keygroup/plugin/audio, swing, efectos y escenas no se cargan.
 - **Probado con proyectos hechos a partir de la plantilla de un proyecto real**, no con un .xpj guardado por la MPC del usuario.
 - **USB-C con Melodee**: probado con una Melodee simulada que sigue su código (`web_app.cpp`), no con la MPC real. En el navegador
   (github.io) no se puede: hace falta el programa de Windows/Mac o la app de Android. En Android las muestras llegan en base64 (lento
@@ -109,7 +130,52 @@ Fuentes: código de **ellic-core** (Melodee, licencia **MIT**: `src/melodee/shel
 - Filtro, capas (se usa la primera), Pad FX, efectos, Warp, Pad Link, chop guardado en el WAV y probabilidad de las notas: no se usan.
 - Publicado el 05-12-2026: repo público con GitHub Pages; MPC-Head suelta (Windows, Mac, Android) y dentro de la plataforma SampledHead (Windows/Mac) y de la app única de Android, en la release `apps-v26.12.33` de SH-apps; lista de actualizaciones `mpc-head.json` al día.
 
+## Pendiente para la próxima versión (decidido por el usuario, 12-12-2026)
+Ideas sacadas de los textos de MPC2Live 1.0 (análisis en `MPC2Live_analisis.md` del proyecto Beatmaking; su motor NO se abre:
+la licencia lo prohíbe). Se hacen con ellic-core (MIT) y proyectos reales del usuario:
+1. **Song → vista Arrangement de Live** (`data.songs[0].items[]`: `item.sequenceIndex`, `item.repeats`), con cambios de tempo.
+2. **16 Levels Tune / Filter** por nota (ellic-core `mpc_project_save.cpp`: afinación 0,5 + semitonos/240; corte (8n − 1)/127).
+3. **Cambios de tempo y automatización** de volumen y afinación dentro de la secuencia (eventos tipo 0; parámetro 256 = tempo, `(tempo/10 − 20)/979`).
+4. **Volumen y pan del master** → pista Main de Live; compresor del master → Compressor de Live (opcional).
+5. **Muestras AIFF** en `[ProjectData]` (Chrome no las decodifica: lector AIFF propio, también útil en SP Live Head).
+6. **Chops de la MPC Sample** (de MPC Sample Project Converter 1.3.0-beta, ver `MPCSampleProjectConverter_analisis.md`): los cortes
+   van en un bloque `slic` del WAV (uint16 versión, uint16 nº, registros de 14 B desde el byte 10; el primer uint32 de cada uno = fin
+   del corte; el último acaba en el final). En «16 Levels» de chops todos los golpes van al mismo pad y el corte lo elige un
+   modificador de la nota (`modifierValueN` × 127 = nº de corte). Hoy la app toca el pad entero en cada golpe: pasar cada corte a un
+   pad libre (como los cromáticos) con sus notas, en un grupo de silencio común (el pad de la MPC es mono).
+7. **Melodías con 16 Levels Tune**: notas con `EnumCerealisationWrapper(selectedModifierType)` = «Tuning (coarse)» y
+   `modifierActiveState0` = true; semitonos = (`modifierValue0` − 0,5) × 240. Pasar el pad a cromático con esas notas.
+8. **Warp**: `warpEnable`, `tempo` (de la muestra), `bpmLock`, `stretchPercentage` del instrumento. Con warp, la MPC Sample NO aplica
+   la afinación del pad (comprobado de oído por ellos): no subir/bajar el tono de esos pads; en Live, Simpler con Warp y el tempo de la muestra.
+9. **Filtro y envolventes**: `synthSection.filterData.value0` (`filterType`, `filterCutoff`, `filterResonance`, `filterEnvelopeAmount`…),
+   `filterEnvelope`, y en la envolvente también `Hold`, `Decay`, curvas. A Simpler de Live. `layer.pitch` = afinación total (grueso + fino).
+10. **Voces y mezclador del pad**: `monophonic`, `polyphony`; `mixable.mute/solo`; nota raíz del WAV en el bloque `smpl` (byte 12).
+11. **Song**: `data.songs[].items[]` con las claves literales `"item.sequenceIndex"` y `"item.repeats"`, y `ignoreTempo`.
+12. **Nombres repetidos** de secuencias («Sequence 01» en varias): numerarlas «(2)», «(3)» en orden de casilla. Abrir siempre en la secuencia 1.
+13. **Revisar el escritor .xpj**: sin polifonía 1 heredada de la plantilla, una sola pista armada, afinación del programa a 0.
+14. **Exportar a Ableton Move** (petición del usuario, 12-12-2026; en SP Live Head y en MPC-Head, código común en sp-live-head):
+set `.ablbundle` (zip: `Samples/` → `Song.abl` → `BundleInfo.json`) reutilizando lo aprendido y **ya validado en un Move real** con
+CrazyHead (`exportMove`, plantilla `MOVE_TPL` 1.8.6; ver `CrazyHead_Move_set.md` y `CrazyHead_1.8_tono_stems.md`) y SampledHead App
+(`moveBundle`). Reglas sabidas: máx. 4 pistas; Drum Rack de 16 celdas (`drumCell`, notas desde 36 = `receivingNote`); clip en
+`clipSlots[escena]` con `isPlaying: true` (sin él no arranca), tiempos en negras; **nunca dos notas del mismo tono que se toquen**
+(hueco ≥ 0,0005; Move rechaza el set); `offVelocity` 0; colores de los sets reales; `Voice_Transpose` (semitonos), `Voice_Detune`
+en semitonos ±0,5 (fino/100); pan ±50 (sin confirmar); volumen en dB; sin parámetro de reverse (hornear el WAV al revés); sin tono por
+nota (celda extra con otro `Voice_Transpose`); WAV mono/estéreo 16 bit 48 kHz. Por decidir al hacerlo: qué 4 bancos/canales van a las
+4 pistas (elegir en una ventana), patrones/secuencias → escenas, pads cromáticos (celdas afinadas), GATE/ONE SHOT/LOOP en `drumCell`,
+un solo tempo por set (avisar si los patrones tienen otro).
+15. **Afinación y región en el .xpj que escribimos** (de MPC-Sample-Toolkit, tarikcampos, **MIT**, comprobado en una MPC Sample
+   real): límites de la máquina **grueso −24…+24 y fino −90…+90** (ahora escribimos ±36 y ±99, y en el instrumento); la afinación va
+   en la **capa** (`coarseTune`, `fineTune` y `pitch` = semitonos en float), no en el instrumento. `layer.sliceIndex` = **129** cuando
+   la región la marcan `sliceInfo.Start/End` de la capa (128 también existe, sin saber qué es; 0…N−1 = cortes del bloque `slic`).
+   Entrada del banco de muestras: `{loadImpl 0, metadata {key, rootNote 60, tempo 0, tune 0}, name, path, version 1}` (ya lo hacemos).
+   Al leer: fino ±90 en la MPC.
+Pedir al usuario un .xpj guardado por su MPC con Song, notas de 16 Levels, un cambio de tempo y una muestra .aif.
+
 ## Historial de versiones
+- **26.12.51** (15-12-2026) — **Abre proyectos de Melodee (.mldp)** (petición del usuario, con su «Project 10»): zip, carpeta,
+  la tarjeta en SD Card Access o Melodee por USB-C (sus muestras por su ruta en la tarjeta). Pads, regiones, niveles, tono, grupos,
+  loop, patrones con su tempo y compás, varias pistas de kit, tono por nota (cromático) y cortes de Chop (pads nuevos). Lector común
+  `js/melodee.js`; prueba `tests/melodee_open.py`. Arreglado: avisos repetidos al abrir un proyecto de otra máquina.
 - **26.12.50 (14-12-2026): SampledHead App → SP Live Head y MPC-Head** (petición del usuario: mandar el generador o el Looper con sus sonidos y su secuencia). Generador: botón nuevo «Enviar a MPC-Head» (junto a «Enviar a SP Live Head»): batería, bajo y teclas, cada uno a su banco de pads, y la secuencia a un patrón/secuencia con su tempo. Looper: «Enviar a SP Live Head» y «Enviar a MPC-Head» (`lpToHead`): los pads que suenan (cada banco del sampler a su banco, en el mismo pad), el bajo y las teclas (16 sonidos cada uno, como en el generador) y las notas del bucle (pistas en silencio fuera, duración con la suelta en bajo/teclas/Gate). Menú: «⇢ Banco a MPC-Head». SP Live Head / MPC-Head (`acceptPack`, común): en la MPC el tempo va a la secuencia (antes quedaba en 90) y se abre la pista con notas para ver la secuencia al momento.
 - **26.12.34** (08-12-2026) — **Firmware de Akai** (informe del usuario: «solo me conecta si tengo Melodee»): la tarjeta en SD Card
   Access se encuentra sola en el programa de escritorio (`mpccard.js` de SH-apps) y se abre o se le envían proyectos; sin programa,

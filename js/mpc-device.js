@@ -90,6 +90,24 @@
     return P;
   };
 
+  /* Abre un proyecto de Melodee (.mldp) de la tarjeta: cada muestra por su ruta en la tarjeta (o en «<nombre> Samples») */
+  V.openMldp = async function (src, folder, file, prog) {
+    var stem = file.replace(/\.mldp$/i, ''), n = 0, dir = folder ? folder + '/' : '';
+    var P = await SPL.melodee.decode({
+      name: stem, where: 'MPC',
+      mldp: function () { if (prog) prog('Bajando ' + file + '…'); return src.get(dir + file); },
+      getSample: async function (cardPath) {
+        var b = String(cardPath).split('/').pop(), tries = [cardPath, dir + stem + ' Samples/' + b], got = null;
+        for (var i = 0; i < tries.length && !got; i++) { try { got = await src.get(tries[i]); } catch (e) { got = null; } }
+        if (got) { n++; if (prog) prog('Bajando muestras de la MPC: ' + n + ' · ' + b); }
+        return got && got.length ? got : null;
+      }
+    }, { name: stem });
+    SPL.model.fitMachine(P);
+    P.fromDevice = { kind: src.kind, folder: folder, file: file };
+    return P;
+  };
+
   /* Envía el proyecto abierto a la MPC (MPC-Sample/Projects), con un nombre libre: nunca sustituye */
   V.sendProject = async function (src, P, prog) {
     var folder = 'MPC-Sample/Projects';
@@ -126,7 +144,7 @@
       var roots = el('div', 'seg'), crumb = el('p', 'hint'), list = el('div', 'mpc-list'), src = srcs[0], cur = V.ROOTS[0].path;
       if (srcs.length > 1) body.appendChild(sourceTabs(srcs, function (s) { src = s; setHead(); show(V.ROOTS[0].path); }));
       body.appendChild(roots); body.appendChild(crumb); body.appendChild(list);
-      body.appendChild(el('p', 'hint', 'Se abre una copia: el proyecto de la MPC no cambia. Los proyectos de Melodee (.mldp) aún no se pueden abrir.'));
+      body.appendChild(el('p', 'hint', 'Se abre una copia: el proyecto de la MPC no cambia. También se abren los proyectos de Melodee (.mldp).'));
       function setHead() { head.textContent = 'MPC conectada · ' + src.label + (src.kind === 'melodee' && src.info && src.info.card === false ? ' · ¡sin tarjeta SD!' : ''); }
       setHead();
       V.ROOTS.forEach(function (r) {
@@ -162,7 +180,16 @@
         });
         mldp.forEach(function (x) {
           var b = el('button', 'mpc-row mldp', '🎛 ' + x.name.replace(/\.mldp$/i, '') + ' · Melodee');
-          b.onclick = function () { SPL.toast('Los proyectos de Melodee (.mldp) aún no se pueden abrir en MPC-Head. Mándame uno de prueba para añadirlo.', 'warn'); };
+          b.title = 'Abrir este proyecto de Melodee en la app';
+          b.onclick = async function () {
+            if (!U.confirmDiscard()) return;
+            b.disabled = true;
+            try {
+              var P = await V.openMldp(src, path, x.name, function (t) { U.status(t); head.textContent = t; });
+              m.close(); await U.loadProject(P);
+              U.status('Abierto de la MPC (Melodee): ' + P.name + ' (' + P.pads.length + ' pads, ' + P.patterns.length + ' patrones)');
+            } catch (err) { b.disabled = false; SPL.fail(err, 'abrir un proyecto de Melodee'); head.textContent = err.message || String(err); }
+          };
           list.appendChild(b);
         });
         if (!dirs.length && !xpj.length && !mldp.length) list.appendChild(el('p', 'note', 'No hay proyectos en esta carpeta.'));
