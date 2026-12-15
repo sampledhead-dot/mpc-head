@@ -41,7 +41,27 @@
       list: async function (p) { var e = await h.list(p); if (!e) throw new Error('No se pudo leer la carpeta «' + (p || '/') + '» de la tarjeta'); return e; },
       get: function (p) { return h.get(p); },
       freeName: function (folder, base) { return h.freeName(folder, base, ['.xpj', '_[ProjectData]']); },
-      send: function (folder, files, prog) { return h.send(folder, files.map(function (f) { return { name: f[0], data: f[1] }; }), prog); }
+      send: function (folder, files, prog) { return h.send(folder, files.map(function (f) { return { name: f[0], data: f[1] }; }), prog); },
+      /* Melodee no tiene «renombrar» en su web (0.18: /list, /file, /upload, /mkdir, /delete): se copia con el nombre nuevo y,
+         si todo se ha copiado, se borra lo de antes (POST /delete?path=, borra carpetas enteras) */
+      rename: async function (from, to, prog) {
+        var dir = to.split('/').slice(0, -1).join('/'), name = to.split('/').pop(), n = 0;
+        async function copy(a, bDir, bName) {
+          var ents = null; try { ents = await h.list(a); } catch (e) { ents = null; }
+          var isDir = !!ents && !/\.[a-z0-9]{2,5}$/i.test(a);
+          if (!isDir) {
+            n++; if (prog) prog('Copiando ' + n + ' · ' + bName);
+            var got = await h.upload(bDir, bName, await h.get(a));
+            if (got !== bName) throw new Error('Melodee lo guardó como «' + got + '» (ya había uno con ese nombre)');
+            return;
+          }
+          var made = await h.mkdirs(bDir + '/' + bName);
+          for (var i = 0; i < ents.length; i++) await copy(a + '/' + ents[i].name, made, ents[i].name);
+        }
+        await copy(from, dir, name);
+        var r = await h.req('POST', '/delete', { path: from });
+        if (r.status !== 200) throw new Error('Copiado como «' + name + '», pero no se pudo borrar «' + from.split('/').pop() + '» (' + r.status + ')');
+      }
     };
   }
   function cardSrc(c) {
@@ -57,6 +77,10 @@
       send: async function (folder, files, prog) {
         for (var i = 0; i < files.length; i++) { if (prog) prog(i, files.length, files[i][0]); await D.write(c.root, folder + '/' + files[i][0], files[i][1]); }
         if (prog) prog(files.length, files.length, '');
+      },
+      rename: async function (from, to) {
+        if (!D.rename) throw new Error('Para cambiar el nombre en la tarjeta hace falta el programa SampledHead nuevo (26.12.53 o posterior): descárgalo e instálalo.');
+        await D.rename(c.root, from, to);
       }
     };
   }
@@ -106,6 +130,31 @@
     SPL.model.fitMachine(P);
     P.fromDevice = { kind: src.kind, folder: folder, file: file };
     return P;
+  };
+
+  /* Cambia el nombre de un proyecto de la tarjeta, como lo hacen la MPC y Melodee:
+     .xpj (firmware de Akai): «X.xpj» y su carpeta «X_[ProjectData]» (las muestras se nombran sin la carpeta: siguen valiendo).
+     .mldp (Melodee 0.18, ProjectStore::rename + carry_loops): «X.mldp» y sus carpetas «X Loops», «X Prints», «X Audio» y «X Samples»;
+     el archivo sigue nombrando las muestras en «X Samples» y Melodee (y la app) las busca en la carpeta nueva al abrirlo.
+     Nunca sustituye: si ya hay un proyecto con ese nombre, no hace nada. */
+  V.cleanProjectName = function (s) { return String(s || '').replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 40); };
+  V.renameProject = async function (src, folder, file, newName, prog) {
+    var dir = folder ? folder + '/' : '', mld = /\.mldp$/i.test(file), ext = mld ? '.mldp' : '.xpj', stem = file.slice(0, -ext.length);
+    var to = V.cleanProjectName(newName);
+    if (!to) throw new Error('Escribe un nombre.');
+    if (to === stem) return { name: stem, moved: [] };
+    var tails = mld ? [ext, ' Loops', ' Prints', ' Audio', ' Samples'] : [ext, '_[ProjectData]'];
+    var have = {}; ((await src.list(folder)) || []).forEach(function (e) { have[String(e.name).toLowerCase()] = e.name; });
+    var sameish = to.toLowerCase() === stem.toLowerCase();
+    if (!sameish) tails.forEach(function (t) { if (have[(to + t).toLowerCase()]) throw new Error('Ya hay un proyecto con el nombre «' + to + '» (o una carpeta «' + to + t + '»). Elige otro.'); });
+    var moved = [];
+    for (var i = 0; i < tails.length; i++) {
+      var a = have[(stem + tails[i]).toLowerCase()]; if (!a) continue;
+      if (prog) prog('Cambiando el nombre: ' + a + ' → ' + to + tails[i]);
+      await src.rename(dir + a, dir + to + tails[i], prog);
+      moved.push(a + ' → ' + to + tails[i]);
+    }
+    return { name: to, moved: moved };
   };
 
   /* Envía el proyecto abierto a la MPC (MPC-Sample/Projects), con un nombre libre: nunca sustituye */
@@ -164,6 +213,30 @@
         dirs.sort(function (a, b) { return String(a.name).localeCompare(b.name); }).forEach(function (x) {
           var b = el('button', 'mpc-row', '📁 ' + x.name); b.onclick = function () { show((path ? path + '/' : '') + x.name); }; list.appendChild(b);
         });
+        // cada proyecto con «✎»: cambiar su nombre en la tarjeta (como en la MPC o en Melodee)
+        function lineWith(b, fname) {
+          var ln = el('div', 'mpc-line'); ln.style.display = 'flex'; ln.style.gap = '6px'; b.style.flex = '1';
+          var rn = el('button', 'small mpc-ren', '✎'); rn.title = 'Cambiar el nombre de este proyecto en la tarjeta';
+          if (!src.rename) rn.disabled = true;
+          rn.onclick = async function () {
+            var ext = /\.mldp$/i.test(fname) ? '.mldp' : '.xpj', stem = fname.slice(0, -ext.length);
+            var nn = await U.ask('Nuevo nombre de «' + stem + '» en la tarjeta', stem);
+            if (nn == null) return;
+            rn.disabled = b.disabled = true;
+            try {
+              var r = await V.renameProject(src, path, fname, nn, function (t) { head.textContent = t; });
+              var Pc = SPL.state && SPL.state.P;
+              if (Pc && Pc.fromDevice && Pc.fromDevice.file === fname && (Pc.fromDevice.folder || '') === (path || '')) {
+                Pc.fromDevice.file = r.name + ext;
+                if (Pc.name === stem) { Pc.name = r.name; if (U.refreshTitle) U.refreshTitle(); }
+              }
+              SPL.step('MPC: nombre cambiado: ' + (r.moved.join(' · ') || 'sin cambios'));
+              SPL.toast(r.moved.length ? 'Ahora se llama «' + r.name + '»' + (ext === '.mldp' ? ' (con sus carpetas de muestras y loops)' : ' (con su carpeta de muestras)') : 'Ya se llamaba así', 'ok');
+              setHead(); show(path);
+            } catch (err) { rn.disabled = b.disabled = false; SPL.fail(err, 'cambiar el nombre de un proyecto de la MPC'); head.textContent = err.message || String(err); }
+          };
+          ln.appendChild(b); ln.appendChild(rn); return ln;
+        }
         xpj.sort(function (a, b) { return String(a.name).localeCompare(b.name); }).forEach(function (x) {
           var b = el('button', 'mpc-row xpj', '🥁 ' + x.name.replace(/\.xpj$/i, ''));
           b.title = 'Abrir este proyecto de la MPC en la app';
@@ -176,7 +249,7 @@
               U.status('Abierto de la MPC: ' + P.name + ' (' + P.pads.length + ' pads, ' + P.patterns.length + ' secuencias)');
             } catch (err) { b.disabled = false; SPL.fail(err, 'abrir un proyecto de la MPC'); head.textContent = err.message || String(err); }
           };
-          list.appendChild(b);
+          list.appendChild(lineWith(b, x.name));
         });
         mldp.forEach(function (x) {
           var b = el('button', 'mpc-row mldp', '🎛 ' + x.name.replace(/\.mldp$/i, '') + ' · Melodee');
@@ -190,7 +263,7 @@
               U.status('Abierto de la MPC (Melodee): ' + P.name + ' (' + P.pads.length + ' pads, ' + P.patterns.length + ' patrones)');
             } catch (err) { b.disabled = false; SPL.fail(err, 'abrir un proyecto de Melodee'); head.textContent = err.message || String(err); }
           };
-          list.appendChild(b);
+          list.appendChild(lineWith(b, x.name));
         });
         if (!dirs.length && !xpj.length && !mldp.length) list.appendChild(el('p', 'note', 'No hay proyectos en esta carpeta.'));
       }

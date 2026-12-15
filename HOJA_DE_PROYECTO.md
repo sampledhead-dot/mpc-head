@@ -1,6 +1,6 @@
 # MPC-Head — Hoja de proyecto
 
-Familia de apps de **Sampled Head**. **Versión actual:** 26.12.52 (15-12-2026, versión común de todas las apps) ·
+Familia de apps de **Sampled Head**. **Versión actual:** 26.12.53 (15-12-2026, versión común de todas las apps) ·
 **Web:** https://sampledhead-dot.github.io/mpc-head/ · **Repo:** sampledhead-dot/mpc-head ·
 **Windows / Mac / Android:** en SH-apps (app suelta «MPC-Head», id `mpchead`, y dentro de la plataforma SampledHead y de la app única de Android).
 
@@ -77,6 +77,13 @@ Fuente: **ellic-core** (Kerem Kilic, MIT: `src/melodee/model/project_file.cpp`, 
   ese corte en un pad libre; pistas MIDI, keygroup, plugin y audio no se cargan (aviso); swing, efectos y escenas no se usan.
 
 ## Correspondencias en la app
+- **Cambiar el nombre de proyectos de la tarjeta** (26.12.53, petición del usuario): «✎» junto a cada proyecto en la ventana de
+  la MPC. Como la MPC y Melodee 0.18 (`ProjectStore::rename` + `carry_loops`): .xpj = «X.xpj» y «X_[ProjectData]» (las muestras se
+  nombran sin la carpeta); .mldp = «X.mldp» y sus carpetas «X Loops», «X Prints», «X Audio», «X Samples» (el .mldp sigue nombrando
+  «X Samples»: Melodee y la app buscan las muestras en la carpeta nueva). Nunca sustituye (si el nombre existe, avisa y no cambia
+  nada). En la tarjeta (SD Card Access o lector) con `shDesktop.mpcCard.rename` (programa de escritorio 26.12.53 o posterior);
+  por USB-C con Melodee, que no tiene «renombrar» en su web: copia con el nombre nuevo (`/upload`, `/mkdir`) y luego `/delete` de
+  lo de antes. Si el proyecto abierto en la app venía de ese archivo, su nombre cambia también.
 - **Colores de los pads** (26.12.52, petición del usuario): `pad.color` = 0xRRGGBB, de Melodee (`PCOL`) o del .xpj
   (`program.programPads`: `Universal`/`universalPad`, `PadsFollowTrackColour`, `pads.valueN`; ellic-core `pad_colours_of`).
   Se ve en los pads y se cambia en el editor del pad («COLOR»: selector, 8 muestras y «Sin color»); se guarda en `.mpchead`/`.splive`.
@@ -182,6 +189,10 @@ un solo tempo por set (avisar si los patrones tienen otro).
 Pedir al usuario un .xpj guardado por su MPC con Song, notas de 16 Levels, un cambio de tempo y una muestra .aif.
 
 ## Historial de versiones
+- **26.12.53** (15-12-2026) — **Cambiar el nombre de los proyectos de la MPC** (petición del usuario, con «Huu», su proyecto
+  renombrado en Melodee 0.18): «✎» en la ventana de la MPC, para .xpj y .mldp, en la tarjeta y por Melodee; como lo hacen la MPC y
+  Melodee (con sus carpetas). El programa de escritorio encuentra también tarjetas con solo la carpeta «Melodee». Melodee 0.18.0
+  revisada: el formato .mldp no cambia lo que lee la app.
 - **26.12.52** (15-12-2026) — **Colores de los pads** (petición del usuario, con «Project 10_1» y «_2»): se leen de Melodee y de
   la MPC (.xpj), se ven y se cambian en la app, se guardan y **llegan a Ableton** (color de cada cadena del Drum Rack y de la pista),
   y vuelven del zip de Live. **Arreglado**: en MPC-Head, un zip de Live hecho por la app volvía con los pads en otro sitio (A01 → A13:

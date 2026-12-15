@@ -177,6 +177,84 @@ with sync_playwright() as pw:
     check(c2.evaluate("SPL.model.colorHex(SPL.state.P.padById.A01.color) + ' ' + SPL.state.P.padById.A02.color") == "#e553a0 undefined",
           "un .xpj con colores (programPads): A01 rosa, A02 sin color")
 
+    print("== cambiar el nombre de proyectos de la tarjeta (SD Card Access y Melodee por USB-C) ==")
+    card2 = "/tmp/mld_test/card2"; shutil.rmtree(card2, ignore_errors=True)
+    shutil.copytree("/tmp/mld_test/card", card2)
+    os.makedirs(card2 + "/Melodee/Projects/Prueba Melodee Loops"); open(card2 + "/Melodee/Projects/Prueba Melodee Loops/l1.wav", "wb").write(b"RIFF")
+    os.makedirs(card2 + "/MPC-Sample/Projects"); shutil.copytree("/tmp/mpc_test/demo", card2 + "/MPC-Sample/Projects", dirs_exist_ok=True)
+    r1 = ctx.new_page(); r1.on("pageerror", lambda e: errs.append(str(e))); r1.on("dialog", lambda d: d.accept())
+    r1.expose_function("__cardList", lambda rel: [{"name": n, "dir": os.path.isdir(os.path.join(card2, rel, n))} for n in sorted(os.listdir(os.path.join(card2, rel)))])
+    r1.expose_function("__cardRead", lambda rel: base64.b64encode(open(os.path.join(card2, rel), "rb").read()).decode())
+    def _ren(a, b):
+        A, B = os.path.join(card2, a), os.path.join(card2, b)
+        if os.path.exists(B): raise Exception("Ya existe")
+        os.rename(A, B); return True
+    r1.expose_function("__cardRen", _ren)
+    r1.add_init_script("""window.shDesktop = { platform: 'mac', mpcCard: {
+        find: async () => [{ root: '/Volumes/MPC', name: 'MPC', free: 1e9 }],
+        list: (r, rel) => window.__cardList(rel || ''),
+        read: async (r, rel) => Uint8Array.from(atob(await window.__cardRead(rel)), c => c.charCodeAt(0)),
+        write: async () => true, exists: async () => false, rename: (r, a, b) => window.__cardRen(a, b) } };""")
+    r1.goto("file://" + MPC)
+    r1.click("#btn-usb2"); r1.wait_for_selector(".mpc-dev .seg button", timeout=10000)
+    r1.click(".mpc-dev .seg button:nth-child(2)"); r1.wait_for_selector(".mpc-row.mldp", timeout=10000)
+    r1.click(".mpc-line .mpc-ren"); r1.wait_for_selector("#ask-ok", timeout=5000)
+    r1.fill(".modal.ask input", "Mi beat"); r1.click("#ask-ok")
+    r1.wait_for_function("[...document.querySelectorAll('.mpc-row.mldp')].some(b => /Mi beat/.test(b.textContent))", timeout=10000)
+    ls = sorted(os.listdir(card2 + "/Melodee/Projects"))
+    check(ls == ["Mi beat Loops", "Mi beat Samples", "Mi beat.mldp"], "Melodee: el .mldp y sus carpetas «Samples» y «Loops» cambian de nombre: %s" % ls)
+    r1.click(".mpc-row.mldp"); r1.wait_for_function("SPL.state.P && SPL.state.P.name === 'Mi beat'", timeout=60000)
+    check(len(r1.evaluate("SPL.state.P.pads")) == 7, "el proyecto renombrado se abre con sus muestras (están en «Mi beat Samples»)")
+    r1.click("#btn-usb"); r1.wait_for_selector(".mpc-dev .seg button", timeout=10000)
+    r1.click(".mpc-dev .seg button:nth-child(1)"); r1.wait_for_selector(".mpc-row.xpj", timeout=10000)
+    r1.click(".mpc-line .mpc-ren"); r1.wait_for_selector("#ask-ok", timeout=5000)
+    r1.fill(".modal.ask input", "demo"); r1.click("#ask-ok"); r1.wait_for_timeout(400)
+    r1.click(".mpc-line .mpc-ren"); r1.wait_for_selector("#ask-ok", timeout=5000)
+    r1.fill(".modal.ask input", "Mi demo"); r1.click("#ask-ok")
+    r1.wait_for_function("[...document.querySelectorAll('.mpc-row.xpj')].some(b => /Mi demo/.test(b.textContent))", timeout=10000)
+    ls2 = sorted(os.listdir(card2 + "/MPC-Sample/Projects"))
+    check(ls2 == ["Mi demo.xpj", "Mi demo_[ProjectData]"], "MPC: el .xpj y su carpeta «_[ProjectData]» cambian de nombre: %s" % ls2)
+    r1.click(".mpc-row.xpj"); r1.wait_for_function("SPL.state.P && SPL.state.P.name === 'Mi demo'", timeout=60000)
+    check(len(r1.evaluate("SPL.state.P.pads")) == 5, "y se abre con sus 5 muestras")
+    shutil.copytree("/tmp/mpc_test/demo", card2 + "/MPC-Sample/Projects", dirs_exist_ok=True)
+    r1.click("#btn-usb"); r1.wait_for_selector(".mpc-dev .seg button", timeout=10000)
+    r1.click(".mpc-dev .seg button:nth-child(1)"); r1.wait_for_selector(".mpc-row.xpj", timeout=10000)
+    rows = r1.evaluate("[...document.querySelectorAll('.mpc-line')].map(l => l.textContent)")
+    i = [k for k, t in enumerate(rows) if "demo" in t and "Mi" not in t][0]
+    r1.click(".mpc-line:nth-of-type(%d) .mpc-ren" % (i + 1) if False else "xpath=(//div[contains(@class,'mpc-line')])[%d]//button[contains(@class,'mpc-ren')]" % (i + 1))
+    r1.wait_for_selector("#ask-ok", timeout=5000); r1.fill(".modal.ask input", "Mi demo"); r1.click("#ask-ok"); r1.wait_for_timeout(500)
+    check(sorted(os.listdir(card2 + "/MPC-Sample/Projects")) == ["Mi demo.xpj", "Mi demo_[ProjectData]", "demo.xpj", "demo_[ProjectData]"] and "Ya hay un proyecto" in r1.evaluate("document.querySelector('.mpc-dev').textContent"),
+          "con un nombre que ya existe no cambia nada y lo dice")
+
+    print("== cambiar el nombre por USB-C con Melodee (copiar y borrar) ==")
+    mf = {}
+    for root, _, fs in os.walk("/tmp/mld_test/card"):
+        for f in fs: mf[os.path.relpath(os.path.join(root, f), "/tmp/mld_test/card")] = base64.b64encode(open(os.path.join(root, f), "rb").read()).decode()
+    r2 = ctx.new_page(); r2.on("pageerror", lambda e: errs.append(str(e))); r2.on("dialog", lambda d: d.accept())
+    r2.add_init_script("""window.__mf = {}; window.__del = [];
+      document.addEventListener('DOMContentLoaded', () => {
+        const F = () => window.__mf;
+        Object.assign(SH.melodee, {
+          can: () => true, status: async () => ({ version: '0.18.0', card: true }),
+          list: async (p) => { const pre = p ? p + '/' : '', out = {}; let any = false; Object.keys(F()).forEach(k => { if (k.indexOf(pre) !== 0) return; any = true; const rest = k.slice(pre.length), i = rest.indexOf('/');
+              if (i < 0) out[rest] = { name: rest, dir: false }; else out[rest.slice(0, i)] = { name: rest.slice(0, i), dir: true }; }); return any ? Object.values(out) : null; },
+          get: async (p) => { const b = F()[p]; if (!b) throw new Error('no está ' + p); return Uint8Array.from(atob(b), c => c.charCodeAt(0)); },
+          mkdirs: async (p) => p,
+          upload: async (folder, name, data) => { let s = ''; for (let i = 0; i < data.length; i += 0x8000) s += String.fromCharCode.apply(null, data.subarray(i, i + 0x8000)); F()[folder + '/' + name] = btoa(s); return name; },
+          req: async (m, path, q) => { if (path === '/delete') { window.__del.push(q.path); Object.keys(F()).forEach(k => { if (k === q.path || k.indexOf(q.path + '/') === 0) delete F()[k]; }); return { status: 200 }; } return { status: 404 }; }
+        });
+      });""")
+    r2.goto("file://" + MPC); r2.evaluate("(f) => { window.__mf = f; }", mf)
+    r2.click("#btn-usb2"); r2.wait_for_selector(".mpc-dev .seg button", timeout=10000)
+    r2.click(".mpc-dev .seg button:nth-child(2)"); r2.wait_for_selector(".mpc-row.mldp", timeout=10000)
+    r2.click(".mpc-line .mpc-ren"); r2.wait_for_selector("#ask-ok", timeout=5000)
+    r2.fill(".modal.ask input", "Huu"); r2.click("#ask-ok")
+    r2.wait_for_function("[...document.querySelectorAll('.mpc-row.mldp')].some(b => /Huu/.test(b.textContent))", timeout=20000)
+    keys = sorted(r2.evaluate("Object.keys(window.__mf)"))
+    check(keys == ["Melodee/Projects/Huu Samples/" + n for n in ("chops.wav", "kick.wav", "otro.wav", "tono.wav")] + ["Melodee/Projects/Huu.mldp"] and
+          sorted(r2.evaluate("window.__del")) == ["Melodee/Projects/Prueba Melodee Samples", "Melodee/Projects/Prueba Melodee.mldp"],
+          "Melodee: copiado con el nombre nuevo y borrado lo de antes: %s" % keys[-1:])
+
     check(not errs, "sin errores de página %s" % errs[:3])
     br.close()
 print("\nRESULTADO:", "TODO OK" if not fails else "%d FALLOS" % len(fails))
