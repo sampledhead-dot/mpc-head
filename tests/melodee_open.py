@@ -15,6 +15,8 @@ REAL = "/tmp/mld/a.zip"
 subprocess.run(["python3", os.path.join(HERE, "make_mldp.py")], check=True, capture_output=True)
 SYN = "/tmp/mld_test/synth.zip"
 fails = []
+def fl(i):     # pad de la MPC ⇄ pad de la SP en el mismo sitio de la rejilla
+    n = int(i[1:]) - 1; return i[0] + "%02d" % ((3 - n // 4) * 4 + n % 4 + 1)
 def check(c, m): print(("  OK   " if c else "  FALLA ") + m); (None if c else fails.append(m))
 def blob(pg, expr):
     b64 = pg.evaluate("""async () => { const r = await (%s); const b = r.blob || r; const a = new Uint8Array(await b.arrayBuffer());
@@ -101,7 +103,7 @@ with sync_playwright() as pw:
     check(len(S7["pads"]) == 20 and len(S7["pats"]["A01"]["clips"]["A"]) == 32 and S7["pads"]["A01"]["level"] == 127 and S7["pads"]["A02"]["level"] == 127,
           "20 pads y 32 notas; niveles pasados a la SP (105 de la MPC = +1 dB → 127)")
     s3 = page(ctx, SP); S8 = openf(s3, "#file", SYN)
-    check(sorted(S8["pads"]) == sorted(p4) and S8["pats"]["B01"]["bpm"] == 120, "el de prueba también (pads iguales; tempo de B en la SP = el de B01)")
+    check(sorted(S8["pads"]) == sorted(fl(k) for k in p4) and S8["pats"]["B01"]["bpm"] == 120, "el de prueba también (cada pad en su sitio: pad 1 de la MPC = pad 13 de la SP; tempo de B en la SP = el de B01)")
 
     print("== la tarjeta en SD Card Access: Melodee/Projects ==")
     card = "/tmp/mld_test/card"
