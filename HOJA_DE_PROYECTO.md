@@ -1,6 +1,6 @@
 # MPC-Head — Hoja de proyecto
 
-Familia de apps de **Sampled Head**. **Versión actual:** 26.12.60 (16-12-2026, versión común de todas las apps) ·
+Familia de apps de **Sampled Head**. **Versión actual:** 26.12.62 (16-12-2026, versión común de todas las apps) ·
 **Web:** https://sampledhead-dot.github.io/mpc-head/ · **Repo:** sampledhead-dot/mpc-head ·
 **Windows / Mac / Android:** en SH-apps (app suelta «MPC-Head», id `mpchead`, y dentro de la plataforma SampledHead y de la app única de Android).
 
@@ -100,7 +100,7 @@ Fuente: **ellic-core** (Kerem Kilic, MIT: `src/melodee/model/project_file.cpp`, 
   Se ve en los pads y se cambia en el editor del pad («COLOR»: selector, 8 muestras y «Sin color»); se guarda en `.mpchead`/`.splive`.
   **Ableton**: cada cadena del Drum Rack toma el color de la paleta de Live (70 colores) más parecido, y su nota (`Annotation`)
   guarda el exacto («Color #rrggbb») para volver a la app; una pista cuyos pads tienen todos el mismo color (y sus clips) toma ese
-  color; un pad cromático colorea su pista Sampler. No se escribe en el .xpj ni en la SP (la SP no tiene colores de pad).
+  color; un pad cromático colorea su pista Sampler. Desde 26.12.62 se escribe en el .xpj (`programPads`, `Universal` = false, `pads.valueN`); en la SP no (no tiene colores de pad).
 - **Bancos**: solo A–H (`MACHINE.banks`). Cada pista de batería ocupa tantos bancos como bancos A–H de la MPC use. Con
   una sola pista, los mismos nombres (A = A); con varias, seguidos y con nombre (`P.bankLabels`: «KIT · A», «Bajos · A»); hasta 8 (el resto, con aviso).
   Al abrir un proyecto de la SP, los bancos I–J pasan a bancos libres A–H (o se pierden, con aviso): `model.fitMachine`.
@@ -204,6 +204,13 @@ un solo tempo por set (avisar si los patrones tienen otro).
 Pedir al usuario un .xpj guardado por su MPC con Song, notas de 16 Levels, un cambio de tempo y una muestra .aif.
 
 ## Historial de versiones
+- **26.12.62** (16-12-2026) — **Colores de los pads en el proyecto de la MPC Sample** (informe del usuario: «al exportar en MPC-Head un
+  archivo de Koala, los colores no me los exporta; se ponen todos en azul en la MPC»). Antes no se escribían: la plantilla trae
+  `programPads` con un solo color para todos (`Universal` = true, `universalPad` = 0x229ED0, azul). Ahora, si algún pad tiene color,
+  `Universal` = false, `PadsFollowTrackColour` = false y `pads.valueN` = 0xRRGGBB de cada pad (n = banco·16 + pad; las copias afinadas
+  de un cromático, el mismo color); los pads sin color, el azul de siempre. Vale para todo lo que se exporta a la MPC (Koala, SP,
+  Melodee, proyectos de la app) y para «Enviar a la MPC». Prueba: `koala_open.py` (los colores vuelven al abrir el .xpj).
+  **No probado en la MPC real** (ni con el firmware de Akai ni con Melodee): `Type` se deja como en la plantilla (4), sin saber qué es.
 - **26.12.60** (16-12-2026) — **Cada pad en el mismo sitio al cambiar de máquina** (petición del usuario, con capturas de Koala, MPC-Head y SP
   Live Head: «deberíamos mantener el mismo orden, aunque cambie la numeración de los pads»). SP-404MK2 y Koala ponen el pad 1 arriba a
   la izquierda; la MPC Sample y Melodee, abajo. Ahora la fila de arriba sigue arriba: pad 1 de la SP/Koala ⇄ pad 13 de la MPC (pad n →
