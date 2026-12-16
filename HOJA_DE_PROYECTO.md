@@ -26,7 +26,7 @@ con las mismas funciones de la versión de la SP, la misma edición, trabajo de 
 ## Arquitectura — misma base que SP Live Head
 Los archivos comunes se editan **solo en sp-live-head** y se copian aquí con `node tools/share.js` (desde sp-live-head; `--check`
 dice si difieren): `js/core.js, template.js, model.js, als.js, live.js, audio.js, midi.js, library.js, export.js, edit.js, roll.js,
-sampleed.js, ui.js`, `css/app.css`, `vendor/` y `tools/build-standalone.js`. Lo que cambia entre máquinas está en `js/machine.js`
+sampleed.js, ui.js, sp404.js, spfile.js, mpc.js, melodee.js, koala.js, stretch.js`, `css/app.css`, `vendor/` y `tools/build-standalone.js`. Lo que cambia entre máquinas está en `js/machine.js`
 (`SPL.MACHINE`) y en los archivos propios:
 | Archivo | Qué hace |
 |---|---|
@@ -84,8 +84,8 @@ Fuente: **ellic-core** (Kerem Kilic, MIT: `src/melodee/model/project_file.cpp`, 
   `length` (mismas unidades), `vel` 0–127, `pitch` semitonos (→ pad cromático), `chance`, `subPad` (−1). Pad: `pad` "0"–"63"
   (banco = ÷16, A–D; pad 1 = el primero de Koala), `start`/`end` (último fotograma), `vol` lineal (1 = 0 dB), `pan` 0–1,
   `pitch`, `oneshot`/`looping`/`reverse`/`pingpong` como texto "true"/"false", `loopPoint`, `chokeGroup` (0 = ninguno),
-  `attack`/`release` en segundos, `color` "#RRGGBB". Secuencia i → patrón i (A01–B16), tempo único. Sin pasar: Stretch,
-  swing, probabilidad, sub-pads, automatización, efectos y EQ (avisos).
+  `attack`/`release` en segundos, `color` "#RRGGBB", `stretching` + `stretchLength` (negras → STRETCH, 26.12.58). Secuencia i →
+  patrón i (A01–B16), tempo único. Sin pasar: probabilidad, sub-pads, automatización, efectos y EQ (avisos).
 
 ## Correspondencias en la app
 - **Cambiar el nombre de proyectos de la tarjeta** (26.12.53, petición del usuario): «✎» junto a cada proyecto en la ventana de
@@ -155,7 +155,9 @@ Fuente: **ellic-core** (Kerem Kilic, MIT: `src/melodee/model/project_file.cpp`, 
 - **Firmware de Akai por USB sin SD Card Access**: la MPC no ofrece archivos por USB (mpc-sample.local solo actualiza el firmware).
 - **Envolvente**: ATTACK y RELEASE de la MPC (0–1) se pasan a la escala de la app (127 = 3 s) de forma aproximada; DECAY y SUSTAIN
   se guardan (`pad.mpcEnv`) pero no suenan.
-- Filtro, capas (se usa la primera), Pad FX, efectos, Warp, Pad Link, chop guardado en el WAV y probabilidad de las notas: no se usan.
+- **STRETCH** (26.12.58): `js/stretch.js` (común). Warp del .xpj (`warpEnable` + `tempo`) y de Melodee (PAD4 warp 1 + negras o tempo
+  propio en décimas) se leen como STRETCH; al escribir el .xpj la muestra va consolidada (ya estirada), no con warp.
+- Filtro, capas (se usa la primera), Pad FX, efectos, Pad Link, chop guardado en el WAV y probabilidad de las notas: no se usan.
 - Publicado el 05-12-2026: repo público con GitHub Pages; MPC-Head suelta (Windows, Mac, Android) y dentro de la plataforma SampledHead (Windows/Mac) y de la app única de Android, en la release `apps-v26.12.33` de SH-apps; lista de actualizaciones `mpc-head.json` al día.
 
 ## Pendiente para la próxima versión (decidido por el usuario, 12-12-2026)
