@@ -1,6 +1,6 @@
 # MPC-Head — Hoja de proyecto
 
-Familia de apps de **Sampled Head**. **Versión actual:** 26.12.58 (16-12-2026, versión común de todas las apps) ·
+Familia de apps de **Sampled Head**. **Versión actual:** 26.12.59 (16-12-2026, versión común de todas las apps) ·
 **Web:** https://sampledhead-dot.github.io/mpc-head/ · **Repo:** sampledhead-dot/mpc-head ·
 **Windows / Mac / Android:** en SH-apps (app suelta «MPC-Head», id `mpchead`, y dentro de la plataforma SampledHead y de la app única de Android).
 
@@ -202,6 +202,11 @@ un solo tempo por set (avisar si los patrones tienen otro).
 Pedir al usuario un .xpj guardado por su MPC con Song, notas de 16 Levels, un cambio de tempo y una muestra .aif.
 
 ## Historial de versiones
+- **26.12.59** (16-12-2026) — **Arreglado: el proyecto de Koala no se abría en Android** (informe del usuario, programa de Android, con su
+  «SAMPLED HEAD IS BACK-1»): Android guarda el archivo como «… .koala (1)» (añade « (1)» detrás de la extensión) y la app no lo
+  reconocía. Ahora (`SPL.tidyFile`, común) se quita « (n)» del final y, si el archivo no tiene una extensión conocida, se mira el
+  contenido (zip → .zip/.koala, «MELODEE1» → .mldp, gzip → .xpj). El selector acepta también `application/octet-stream`.
+  Probado en navegador headless con «.koala (1)», «.koala(2)» y un archivo sin extensión, en las dos apps; no probado en el Android real.
 - **26.12.58** (16-12-2026) — **STRETCH en los pads** (petición del usuario: «el stretch del koala… a Ableton se mantendría… a la SP-404MK2 y la MPC Sample se podría consolidar el sample al tempo del proyecto»).
   `pad.stretch = { beats }`: la parte inicio–fin dura N negras al tempo, sin cambiar el tono. Motor común `js/stretch.js` (WSOLA, el de CrazyHead «Ajustar al tempo»):
   · al tocar, el pad se estira al tempo del patrón que suena (caché por tempo; al exportar audio, al tempo de cada patrón);
