@@ -1,6 +1,6 @@
 # MPC-Head — Hoja de proyecto
 
-Familia de apps de **Sampled Head**. **Versión actual:** 26.12.62 (16-12-2026, versión común de todas las apps) ·
+Familia de apps de **Sampled Head**. **Versión actual:** 26.12.77 (22-12-2026, versión común de todas las apps) ·
 **Web:** https://sampledhead-dot.github.io/mpc-head/ · **Repo:** sampledhead-dot/mpc-head ·
 **Windows / Mac / Android:** en SH-apps (app suelta «MPC-Head», id `mpchead`, y dentro de la plataforma SampledHead y de la app única de Android).
 
@@ -26,7 +26,7 @@ con las mismas funciones de la versión de la SP, la misma edición, trabajo de 
 ## Arquitectura — misma base que SP Live Head
 Los archivos comunes se editan **solo en sp-live-head** y se copian aquí con `node tools/share.js` (desde sp-live-head; `--check`
 dice si difieren): `js/core.js, template.js, model.js, als.js, live.js, audio.js, midi.js, library.js, export.js, edit.js, roll.js,
-sampleed.js, ui.js, sp404.js, spfile.js, mpc.js, melodee.js, koala.js, stretch.js`, `css/app.css`, `vendor/` y `tools/build-standalone.js`. Lo que cambia entre máquinas está en `js/machine.js`
+sampleed.js, ui.js, sp404.js, spfile.js, mpc.js, melodee.js, koala.js, stretch.js, screens.js, padtools.js`, `css/app.css`, `vendor/` y `tools/build-standalone.js`. Lo que cambia entre máquinas está en `js/machine.js`
 (`SPL.MACHINE`) y en los archivos propios:
 | Archivo | Qué hace |
 |---|---|
@@ -204,6 +204,26 @@ un solo tempo por set (avisar si los patrones tienen otro).
 Pedir al usuario un .xpj guardado por su MPC con Song, notas de 16 Levels, un cambio de tempo y una muestra .aif.
 
 ## Historial de versiones
+- **26.12.77** (22-12-2026) — **Ideas de SP Architect y arrastrar pads** (petición del usuario: «implementa las todas, tanto en SP Head como en
+  MPC Head las que se puedan» y «poder arrastrar los sonidos entre pads… con la opción de mover o copiar»). Análisis de SP Architect
+  en el Proyecto (`SPArchitect_analisis.md`; su licencia prohíbe descompilar: solo su web y su guía).
+  · **Arrastrar un pad** a otro con el ratón o el dedo (más de ~14 px): sale su ficha y al soltar se abre «Copiar o mover» con ese
+    destino y «Mover» elegido. Quedarse ~0,4 s sobre la pestaña de un banco cambia de banco. También en el MAPA. (`ui.js padDrag`)
+  · **MAPA** (botón «▦ Mapa» y ☰ › Ayuda): todos los bancos a la vez, tocar para oír y elegir, arrastrar entre bancos, y el
+    **espacio** del proyecto (MB, minutos de audio; con la SP conectada, el libre que dice la SP, sin comprobar).
+  · **BPM y tonalidad** de cada muestra al cargarla (y «🎯 BPM y tono» en el editor): `padtools.js` (golpes + autocorrelación, y el
+    número redondo de negras de un loop; cromagrama + perfiles de Krumhansl). Se ven en el pad; se guardan (`pad.bpm`, `pad.key`);
+    el BPM va al tempo del pad de la SP (palabra 9, parámetro 0x6F, para BPM SYNC) y al .xpj (`metadata.tempo` y `key`).
+  · **Trocear** (editor › «🔪 Trocear…»): 2, 4, 8 o 16 trozos, iguales, por nivel (en los silencios) o por golpes; se oyen uno a uno
+    y se crean los pads de una vez (en pads libres o desde uno elegido). Cada pad usa su trozo de la misma muestra.
+  · **Fundidos** de entrada y salida (lineal o curva), con deshacer. **MULTIPAD**: un pad repartido por los 16 de un banco (tono
+    −8…+7 como CHROMATIC, volumen como 16 VELOCITY o pan), opcional con STRETCH. **Bounce** (☰ › Exportar): un patrón → audio
+    en un pad libre (1, 2 o 4 vueltas, con o sin cola). **Teclado** (botón «⌨ Teclado»): 1–4 / Q–R / A–F / Z–V tocan los pads
+    como se ven. **⇱ WAV** en el editor: arrastrarlo al escritorio o a un DAW saca la muestra (o tocarlo la descarga).
+  · Guía de la máquina (Chuleta Beat) en ☰ › Ayuda.
+  Pruebas nuevas: `tests/padtools_feat.py` (en sp-live-head; se pasa en las dos apps) y `tests/spmerge.py`. **No probado** en la SP ni en la MPC reales, ni el
+  arrastre con un dedo en un móvil real (sí con toques simulados), ni sacar el WAV arrastrando en el programa de escritorio.
+  · Pantallas de la SP: solo en SP Live Head (MPC-Head las conserva al abrir un proyecto de la SP y al volver a exportarlo a la SP).
 - **26.12.62** (16-12-2026) — **Colores de los pads en el proyecto de la MPC Sample** (informe del usuario: «al exportar en MPC-Head un
   archivo de Koala, los colores no me los exporta; se ponen todos en azul en la MPC»). Antes no se escribían: la plantilla trae
   `programPads` con un solo color para todos (`Universal` = true, `universalPad` = 0x229ED0, azul). Ahora, si algún pad tiene color,
