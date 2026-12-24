@@ -185,7 +185,7 @@ la licencia lo prohíbe). Se hacen con ellic-core (MIT) y proyectos reales del u
 11. **Song**: `data.songs[].items[]` con las claves literales `"item.sequenceIndex"` y `"item.repeats"`, y `ignoreTempo`.
 12. **Nombres repetidos** de secuencias («Sequence 01» en varias): numerarlas «(2)», «(3)» en orden de casilla. Abrir siempre en la secuencia 1.
 13. **Revisar el escritor .xpj**: sin polifonía 1 heredada de la plantilla, una sola pista armada, afinación del programa a 0.
-14. **Exportar a Ableton Move**: hecho en la 26.12.97.
+14. **Exportar a Ableton Move**: hecho en la 26.12.97. Desde la 26.12.98, botón «Probar en el Move» al acabar.
 15. **Afinación y región en el .xpj que escribimos** (de MPC-Sample-Toolkit, tarikcampos, **MIT**, comprobado en una MPC Sample
    real): límites de la máquina **grueso −24…+24 y fino −90…+90** (ahora escribimos ±36 y ±99, y en el instrumento); la afinación va
    en la **capa** (`coarseTune`, `fineTune` y `pitch` = semitonos en float), no en el instrumento. `layer.sliceIndex` = **129** cuando
