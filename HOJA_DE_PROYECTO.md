@@ -185,16 +185,7 @@ la licencia lo prohíbe). Se hacen con ellic-core (MIT) y proyectos reales del u
 11. **Song**: `data.songs[].items[]` con las claves literales `"item.sequenceIndex"` y `"item.repeats"`, y `ignoreTempo`.
 12. **Nombres repetidos** de secuencias («Sequence 01» en varias): numerarlas «(2)», «(3)» en orden de casilla. Abrir siempre en la secuencia 1.
 13. **Revisar el escritor .xpj**: sin polifonía 1 heredada de la plantilla, una sola pista armada, afinación del programa a 0.
-14. **Exportar a Ableton Move** (petición del usuario, 12-12-2026; en SP Live Head y en MPC-Head, código común en sp-live-head):
-set `.ablbundle` (zip: `Samples/` → `Song.abl` → `BundleInfo.json`) reutilizando lo aprendido y **ya validado en un Move real** con
-CrazyHead (`exportMove`, plantilla `MOVE_TPL` 1.8.6; ver `CrazyHead_Move_set.md` y `CrazyHead_1.8_tono_stems.md`) y SampledHead App
-(`moveBundle`). Reglas sabidas: máx. 4 pistas; Drum Rack de 16 celdas (`drumCell`, notas desde 36 = `receivingNote`); clip en
-`clipSlots[escena]` con `isPlaying: true` (sin él no arranca), tiempos en negras; **nunca dos notas del mismo tono que se toquen**
-(hueco ≥ 0,0005; Move rechaza el set); `offVelocity` 0; colores de los sets reales; `Voice_Transpose` (semitonos), `Voice_Detune`
-en semitonos ±0,5 (fino/100); pan ±50 (sin confirmar); volumen en dB; sin parámetro de reverse (hornear el WAV al revés); sin tono por
-nota (celda extra con otro `Voice_Transpose`); WAV mono/estéreo 16 bit 48 kHz. Por decidir al hacerlo: qué 4 bancos/canales van a las
-4 pistas (elegir en una ventana), patrones/secuencias → escenas, pads cromáticos (celdas afinadas), GATE/ONE SHOT/LOOP en `drumCell`,
-un solo tempo por set (avisar si los patrones tienen otro).
+14. **Exportar a Ableton Move**: hecho en la 26.12.97.
 15. **Afinación y región en el .xpj que escribimos** (de MPC-Sample-Toolkit, tarikcampos, **MIT**, comprobado en una MPC Sample
    real): límites de la máquina **grueso −24…+24 y fino −90…+90** (ahora escribimos ±36 y ±99, y en el instrumento); la afinación va
    en la **capa** (`coarseTune`, `fineTune` y `pitch` = semitonos en float), no en el instrumento. `layer.sliceIndex` = **129** cuando
